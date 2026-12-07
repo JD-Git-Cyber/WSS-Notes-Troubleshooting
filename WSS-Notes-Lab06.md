@@ -37,7 +37,7 @@ Adding users:
 - Right-click group > Properties > Members > Add
 - `Add-ADGroupMember -Identity "GlobalGroupName" -Members "Username"`
 - Shift-click members to bulk-add them to a group
-- With a naming convention like GG_<Name>, type gg and Check Names to get a selection of all gg-starting objects
+- With a naming convention like GG_\<Name>, type gg and Check Names to get a selection of all gg-starting objects
 
 Naming convention: `GG-<Name>`
 
