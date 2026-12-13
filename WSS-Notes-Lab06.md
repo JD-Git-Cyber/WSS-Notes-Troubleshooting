@@ -30,7 +30,7 @@ New-ADGroup -Name "GlobalGroupName" -SamAccountName "GlobalGroupName" -GroupCate
 ```
 
 - With more than one layer of OUs, start from the deepest OU and go up
-  - E.g. group in Frankfurt = `OU=GROUPS,OU=Frankfurt`, not the other way around
+    - E.g. group in Frankfurt = `OU=GROUPS,OU=Frankfurt`, not the other way around
 
 Adding users:
 
@@ -78,12 +78,12 @@ Add-ADGroupMember -Identity "GG_Frankfurt_AllEmployees" -Members $users
 
 ### Part 1 - Management
 
-| DL (permission) | GG | Members |
+|DL (permission)|GG|Members|
 |---|---|---|
-| DL_ManagementData_X (Modify) on Management + children | GG_BOD | Simona Morasca, Timothy Mulqueen |
-| DL_Evaluations_RW (Read + Write) | GG_DepartmentManagers | Lenna Paprocki, Sage Wieser, Jose Stockham |
-| DL_CompanyVision_R (Read) | GG_DepartmentManagers, GG_Marketing2 | |
-| DL_CompanyVision_RW (Read + Write) | GG_Marketing1 | |
+|DL_ManagementData_X (Modify) on Management + children|GG_BOD|Simona Morasca, Timothy Mulqueen|
+|DL_Evaluations_RW (Read + Write)|GG_DepartmentManagers|Lenna Paprocki, Sage Wieser, Jose Stockham|
+|DL_CompanyVision_R (Read)|GG_DepartmentManagers, GG_Marketing2||
+|DL_CompanyVision_RW (Read + Write)|GG_Marketing1||
 
 - Disable inheritance on Management (keep the inherited permissions), add the DLs, remove Users (local Users contains Domain Users)
 - Share Management as `management`, share permissions Everyone Full Control (best practice, NTFS does the filtering)
@@ -91,15 +91,15 @@ Add-ADGroupMember -Identity "GG_Frankfurt_AllEmployees" -Members $users
 
 ### Part 2 - Department Files
 
-| Resource | DL (permission) | GG | Members |
+|Resource|DL (permission)|GG|Members|
 |---|---|---|---|
-| Department Files + children | DL_DeptFiles_FC (Full Control) | GG_Frankfurt_DeptFilesAdmins | Jan-admin, Piet-admin |
-| IT + children | DL_IT_M (Modify) | GG_Frankfurt_IT | Jan, Piet, Joris, Korneel |
-| IT\End-User Manuals | DL_ITManuals_R (Read) | GG_Frankfurt_Employees | the IT, Legal and Finance GGs |
-| Legal + children | DL_Legal_R (Read) | GG_Frankfurt_Legal | all of Legal |
-| Legal\Contracts | DL_LegalContracts_RW (Read + Write) | GG_Frankfurt_Lawyers | Simona, Lavera |
-| Legal\Contracts | DL_LegalContracts_M (Modify) | GG_Frankfurt_LegalManagers | Dyan |
-| Accounting + children | DL_Accounting_FC (Full Control) | GG_Frankfurt_Finance | all of Finance |
+|Department Files + children|DL_DeptFiles_FC (Full Control)|GG_Frankfurt_DeptFilesAdmins|Jan-admin, Piet-admin|
+|IT + children|DL_IT_M (Modify)|GG_Frankfurt_IT|Jan, Piet, Joris, Korneel|
+|IT\End-User Manuals|DL_ITManuals_R (Read)|GG_Frankfurt_Employees|the IT, Legal and Finance GGs|
+|Legal + children|DL_Legal_R (Read)|GG_Frankfurt_Legal|all of Legal|
+|Legal\Contracts|DL_LegalContracts_RW (Read + Write)|GG_Frankfurt_Lawyers|Simona, Lavera|
+|Legal\Contracts|DL_LegalContracts_M (Modify)|GG_Frankfurt_LegalManagers|Dyan|
+|Accounting + children|DL_Accounting_FC (Full Control)|GG_Frankfurt_Finance|all of Finance|
 
 - Everything seems to be in order for Simona
 - Make sure you remove the old users and administrators (ONLY if you have an admin group ready with FC permissions)
@@ -123,14 +123,23 @@ Access a valid shared folder, which protocol is used, and what's the requested a
 
 - SMB/SMB2
 
-| Filter | Shows |
+|Filter|Shows|
 |---|---|
-| `smb2.cmd == 1` | Session setup request |
-| `smb2.cmd == 2` | Session logoff |
-| `smb2.cmd == 3` | Tree connect, the access mask shows the permissions (see table below) |
-| `smb2.cmd == 4` | Tree disconnect |
-| `smb2.cmd == 5` | Create packets, access mask here too |
-| `smb2.cmd == 6` | Close |
+|`smb2.cmd == 1`|Session setup request|
+|`smb2.cmd == 2`|Session logoff|
+|`smb2.cmd == 3`|Tree connect, the response's Share Access mask = what the user is **allowed** to do on the share|
+|`smb2.cmd == 4`|Tree disconnect|
+|`smb2.cmd == 5`|Create, the request's Desired Access mask = what the client **asks for**|
+|`smb2.cmd == 6`|Close|
+
+Access flow (the access mask is in the command body, not the SMB2 header):
+
+1. Tree Connect Response: Share Access = the user's effective permissions on the share
+2. Create Request: Desired Access = the access the client requests for this open (the "requested access")
+3. Server compares it with the share + NTFS permissions
+4. Create Response: STATUS_SUCCESS or STATUS_ACCESS_DENIED (0xc0000022)
+
+- Explorer often requests less than allowed: opening a folder only asks for read/list, even with Full Control
 
 Access a file/folder without access, which NT Status is returned?
 
@@ -140,16 +149,16 @@ Create a file and compare the Create Options with opening a folder:
 
 - Create Options 0x00020060 > file created
 - Create Options 0x00000020 > folder opened
-  - File attributes 0x00000010 = directory
-  - Not 0x00000010 or 0x00000030 = file
+    - File attributes 0x00000010 = directory
+    - Not 0x00000010 or 0x00000030 = file
 
-| Basic permission | Access mask |
+|Basic permission|Access mask|
 |---|---|
-| Read (R) | `0x00120089` |
-| Read & Execute | `0x001200a9` |
-| Read + Write (RW) | `0x0012019f` |
-| Modify (X) | `0x001301bf` |
-| Full Control (FC) | `0x001f01ff` |
+|Read (R)|`0x00120089`|
+|Read & Execute|`0x001200a9`|
+|Read + Write (RW)|`0x0012019f`|
+|Modify (X)|`0x001301bf`|
+|Full Control (FC)|`0x001f01ff`|
 
 ## Network connection
 
@@ -171,7 +180,7 @@ Ownership:
 
 - `Get-Acl`: current owner is BUILTIN\Administrators
 - Allow taking ownership: right-click folder > Properties > Security > Advanced > select DL_IT_M > Edit > advanced permissions > Take ownership
-  - It'd probably be better to make a new DL group with Take Ownership permissions
+    - It'd probably be better to make a new DL group with Take Ownership permissions
 - Security > Advanced > Owner > Change, as the user
 
 ACL in ADUC:
@@ -192,10 +201,10 @@ Effective access for specific users:
 
 - Right-click folder > Properties > Security > Advanced > Effective Access tab > select user > View effective access
 - Carma Vanheusen's effective permissions on the Manuals folder:
-  - List folder / read data
-  - Read attributes
-  - Read extended attributes
-  - Read permissions
+    - List folder / read data
+    - Read attributes
+    - Read extended attributes
+    - Read permissions
 
 ## Replication and FSMO
 
@@ -225,7 +234,7 @@ Install-ADDSDomainController -DomainName JDLocal.Test -InstallDns -Credential (G
 DNS island prevention:
 
 - With 2 DCs, both are DNS servers and point to each other
-  - If one were to break during boot, the other could still keep it up
+    - If one were to break during boot, the other could still keep it up
 
 ```powershell
 # DC1
